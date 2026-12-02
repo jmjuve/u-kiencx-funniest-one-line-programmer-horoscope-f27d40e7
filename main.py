@@ -1,46 +1,45 @@
 #!/usr/bin/env python3
-"""Funniest One-Line Programmer Horoscope — make.fun entry.
+"""Funniest One-Line Programmer Horoscope.
 
-Writes the single entry line to entry.txt (no trailing newline).
+Builds the entry line from its parts (sign, omen, payoff) and writes it
+to out/entry.txt inside MAKEFUN_OUTPUT_DIR (or ./out as fallback).
 """
 
 import os
 import sys
 
-ENTRY = (
-    "Mercury retrograde brings a rare alignment: your pull request is "
-    "approved on the first review, by the senior who has never approved "
-    "anything."
-)
 
-MAX_CHARS = 159
+def build_horoscope():
+    sign = "Mercury retrograde"
+    omen = "brings a rare alignment"
+    payoff = (
+        "your pull request is approved on the first review, "
+        "by the senior who has never approved anything."
+    )
+    line = f"{sign} {omen}: {payoff}"
+    # Normalise any accidental double spaces so the line stays exactly
+    # one clean sentence.
+    return " ".join(line.split())
 
 
-def main() -> int:
-    if not (1 <= len(ENTRY) <= MAX_CHARS):
-        print(f"error: entry length {len(ENTRY)} outside 1..{MAX_CHARS}", file=sys.stderr)
+def write_entry(text):
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "out"
+    )
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return path
+
+
+def main():
+    line = build_horoscope()
+    if len(line) > 159:
+        print(f"entry too long: {len(line)} chars", file=sys.stderr)
         return 1
-    if ENTRY.strip() == "":
-        print("error: entry is only whitespace", file=sys.stderr)
-        return 1
-    if "\n" in ENTRY or "\r" in ENTRY:
-        print("error: entry must be a single line", file=sys.stderr)
-        return 1
-
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(ENTRY)
-
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        written = f.read()
-    if written != ENTRY:
-        print("error: read-back check failed", file=sys.stderr)
-        return 1
-
-    print(f"wrote {path} ({len(ENTRY)} characters)")
+    path = write_entry(line)
+    print(f"wrote {len(line)} chars to {path}")
     return 0
 
 
